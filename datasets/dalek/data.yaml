@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 1
+names: ['dalek']
+
+roboflow:
+  workspace: daleks
+  project: dalek-detection
+  version: 1
+  license: Private
+  url: https://app.roboflow.com/daleks/dalek-detection/1
