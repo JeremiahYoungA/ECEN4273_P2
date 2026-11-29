@@ -1,0 +1,52 @@
+// Unit and integration tests for the custom lightsaber dataset pipeline
+// (custom_dataset.py). Runs on any CPU agent; needs no GPU, model weights,
+// or dataset download. Point a Pipeline job at this file
+// ("Pipeline script from SCM", Script Path: JenkinsFile.lightsaber_dataset).
+pipeline {
+    agent { label 'linux && cpu' }
+
+    stages {
+        stage('Verify Git checkout') {
+            steps {
+                sh 'git log -1 --oneline'
+            }
+        }
+
+        stage('Prepare Python environment') {
+            steps {
+                sh '''
+                    set -eu
+                    python3 -m venv .venv-dataset-tests
+                    .venv-dataset-tests/bin/python -m pip install --upgrade pip
+                    .venv-dataset-tests/bin/python -m pip install --no-cache-dir \
+                        pytest ruff numpy pillow pyyaml opencv-python-headless
+                '''
+            }
+        }
+
+        stage('Static checks') {
+            steps {
+                sh '''
+                    .venv-dataset-tests/bin/python -m ruff check \
+                        --select E9,F63,F7,F82 \
+                        custom_dataset.py scrape_images.py tests
+                '''
+            }
+        }
+
+        stage('Dataset pipeline tests') {
+            steps {
+                sh '''
+                    .venv-dataset-tests/bin/python -m pytest -v tests \
+                        --junitxml=test-results/custom-dataset.xml
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'test-results/*.xml'
+        }
+    }
+}

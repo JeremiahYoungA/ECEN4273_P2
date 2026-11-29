@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 1
+names: ['lightsaber']
+
+roboflow:
+  workspace: kiaans-workspace-ohurw
+  project: ecen4273-lightsaber
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/kiaans-workspace-ohurw/ecen4273-lightsaber/dataset/1
