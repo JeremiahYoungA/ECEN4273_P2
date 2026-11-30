@@ -39,8 +39,8 @@ def download_img(filename, image_output):
     download(url, image_output / filename)
 
 def autolabel_custom_train_people():
-    from custom_dataset import autolabler, format_boxes, parse_label_file
-    
+    from custom_dataset import autolabeler, format_boxes, parse_label_file
+
     custom = DATASETS / "custom"
     label_dir = custom / "labels" / "train"
     cache_root = Path(os.environ.get("DATASET_CACHE", DATASETS / "cache"))
@@ -60,7 +60,7 @@ def autolabel_custom_train_people():
     if not pending:
         return
 
-    suggestions = autolabler(list(pending), cache_dir, "yolo26n.pt", 0.5)
+    suggestions = autolabeler(list(pending), cache_dir, "yolo26n.pt", 0.5)
     for image, boxes in pending.items():
         people = [box for box in suggestions[image.name] if box[0] == person_id]
         if people:
