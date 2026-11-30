@@ -14,7 +14,7 @@ pipeline {
         string(
             name: 'EPOCHS',
             defaultValue: '1',
-            description: 'Number of epochs to train for'
+            description: 'Number of epochs to train for',
             trim: true
         )
     }    
