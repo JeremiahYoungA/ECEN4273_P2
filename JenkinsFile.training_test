@@ -64,6 +64,7 @@ pipeline {
 
                     $VENV/bin/python -m pip install --upgrade pip
                     $VENV/bin/python -m pip install ultralytics==8.4.191
+                    $VENV/bin/python -m pip install roboflow
                     $VENV/bin/python -m pip check
 
                 '''
@@ -97,8 +98,12 @@ pipeline {
         }
 
         stage('Prepare dataset') {
+            environment {
+                ROBOFLOW_API_KEY = credentials('CXLmdCQxwnQXOYOEAc2X')
+                ROBOFLOW_DATASET_VERSION = '1'
+            }
             steps {
-                sh '$VENV/bin/python -u prepare_dataset.py'
+                sh '"$VENV/bin/python" -u prepare_dataset.py'
             }
         }
 

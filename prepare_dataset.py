@@ -117,20 +117,62 @@ def restore_lightsaber_images(cache, workspace):
             (temp / filename).replace(cache / filename)
         print(f"Restored {len(missing)} lightsaber images")
 
+def download_lightsaber_export(workspace):
+    from roboflow import Roboflow
+    from custom_dataset import IMAGE_EXTS, label_key
+
+    version_number = int(os.environ["ROBOFLOW_DATASET_VERSION"])
+    rf = Roboflow(api_key=os.environ["ROBOFLOW_API_KEY"])
+    project = rf.workspace("jeremiah-young").project("ecen4273-lightsaber-mbgim")
+
+    export_dir = workspace / "roboflow-export"
+    project.version(version_number).download("yolov8", location=str(export_dir))
+
+    staging = workspace / "staging"
+    images = staging / "images"
+    labels = staging / "labels"
+    images.mkdir(parents=True)
+    labels.mkdir()
+
+    copy2(export_dir / "data.yaml", labels / "data.yaml")
+
+    for path in sorted(export_dir.rglob("*")):
+        if not path.is_file():
+            continue
+
+        suffix = path.suffix.lower()
+        if path.parent.name == "images" and suffix in IMAGE_EXTS:
+            folder = images
+        elif path.parent.name == "labels" and suffix == ".txt":
+            folder = labels
+        else:
+            continue
+
+        destination = folder / f"{label_key(path.stem, 'lightsaber')}{suffix}"
+        if destination.exists():
+            raise RuntimeError(f"Duplicate file in Roboflow export: {destination.name}")
+        copy2(path, destination)
+
+    if not any(images.iterdir()):
+        raise RuntimeError("The Roboflow export contained no images.")
+
+    print(f"Staged fresh lightsaber dataset from Roboflow version {version_number}")
+    
 def prepare_custom():
     from custom_dataset import build, format_boxes, parse_label_file
 
     output = DATASETS / "custom"
     lightsaber = DATASETS / "lightsaber"
-    staged = lightsaber / "staging" / "images"
+    with TemporaryDirectory() as folder:
+        workspace = Path(folder)
 
-    if not staged.is_dir():
-        cache = Path(os.environ["DATASET_CACHE"]) / "lightsaber"
-        restore_lightsaber_images(cache, lightsaber)
-        staged.parent.mkdir(parents=True, exist_ok=True)
-        staged.symlink_to(cache, target_is_directory=True)
+        for filename in ("sources.json", "splits.json"):
+            source = lightsaber / filename
+            if source.is_file():
+                copy2(source, workspace / filename)
 
-    report = build(lightsaber, output, "lightsaber", hash_threshold=-1)
+        download_lightsaber_export(workspace)
+        report = build(workspace, output, "lightsaber", hash_threshold=-1)
     if not report["splits"]["train"]["boxes"]["lightsaber"]:
         raise RuntimeError("No lightsaber training boxes were imported")
 
