@@ -1,3 +1,5 @@
+import os
+from shutil import copy2
 import json
 import random
 from collections import defaultdict
@@ -33,6 +35,39 @@ def download_img(filename, image_output):
     )
     download(url, image_output / filename)
 
+def prepare_custom():
+    from custom_dataset import build, format_boxes, parse_label_file
+
+    output = DATASETS / "custom"
+    lightsaber = DATASETS / "lightsaber"
+    staged = lightsaber / "staging" / "images"
+
+    if not staged.is_dir():
+        cache = Path(os.environ["DATASET_CACHE"]) / "lightsaber"
+        if not cache.is_dir():
+            raise FileNotFoundError(f"Put the lightsaber images in {cache}")
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        staged.symlink_to(cache, target_is_directory=True)
+
+    report = build(lightsaber, output, "lightsaber", hash_threshold=-1)
+    if not report["splits"]["train"]["boxes"]["lightsaber"]:
+        raise RuntimeError("No lightsaber training boxes were imported")
+
+    dalek_class_map = {0: NAMES.index("dalek")}
+    for split in ("train", "val", "test"):
+        export_split = "valid" if split == "val" else split
+        source = DATASETS / "dalek" / export_split
+        images = output / "images" / split
+        labels = output / "labels" / split
+        images.mkdir(parents=True, exist_ok=True)
+        labels.mkdir(parents=True, exist_ok=True)
+
+        for image in sorted((source / "images").glob("*.jpg")):
+            label = source / "labels" / f"{image.stem}.txt"
+            boxes, _ = parse_label_file(label, dalek_class_map)
+            stem = f"dalek__{image.stem}"
+            copy2(image, images / f"{stem}.jpg")
+            (labels / f"{stem}.txt").write_text(format_boxes(boxes))
 
 def prepare_coco():
     """Select images per class for training, verification, and testing"""
@@ -171,6 +206,7 @@ def prepare_coco():
 
 
 def main():
+    prepare_custom()
     prepare_coco()
 
     configuration = {
