@@ -14,8 +14,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 import yaml
 
-from custom_dataset import autolabler, format_boxes, parse_label_file
-
 DATASETS = Path(__file__).resolve().parent / "datasets"
 NAMES = ["person", "cat", "dog", "dalek", "lightsaber"]
 MIN_OBJECT_AREA = 0.25
@@ -41,6 +39,8 @@ def download_img(filename, image_output):
     download(url, image_output / filename)
 
 def autolabel_custom_train_people():
+    from custom_dataset import autolabler, format_boxes, parse_label_file
+    
     custom = DATASETS / "custom"
     label_dir = custom / "labels" / "train"
     cache_root = Path(os.environ.get("DATASET_CACHE", DATASETS / "cache"))
