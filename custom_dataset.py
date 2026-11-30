@@ -499,7 +499,7 @@ def extract(raw_dir, workspace, target, every=1.0, max_frames=40, max_size=640,
 # --------------------------------------------------------------------------
 
 
-def _autolabel(images, cache_dir, model_path, conf):
+def autolabeler(images, cache_dir, model_path, conf):
     """Pseudo-label person/cat/dog with a COCO-pretrained YOLO model.
 
     Lightsaber photos almost always contain people. If those people are not
@@ -607,7 +607,7 @@ def build(workspace, output_root, target, aliases=None, drops=(), label_names=No
         helper_ids = {NAMES.index(name) for name in HELPER_CLASSES}
         need = [images_dir / name for name, items in boxes.items()
                 if not any(c in helper_ids for c, *_ in items)]
-        for name, extra in _autolabel(need, workspace / "staging" / "autolabels",
+        for name, extra in autolabeler(need, workspace / "staging" / "autolabels",
                                       autolabel_model, autolabel_conf).items():
             boxes[name] = boxes[name] + extra
             auto_boxes += len(extra)

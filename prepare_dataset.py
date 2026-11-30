@@ -14,6 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import yaml
 
+from custom_dataset import autolabler, format_boxes, parse_label_file
+
 DATASETS = Path(__file__).resolve().parent / "datasets"
 NAMES = ["person", "cat", "dog", "dalek", "lightsaber"]
 MIN_OBJECT_AREA = 0.25
@@ -37,6 +39,33 @@ def download_img(filename, image_output):
         f"train2017/{filename}"
     )
     download(url, image_output / filename)
+
+def autolabel_custom_train_people():
+    custom = DATASETS / "custom"
+    label_dir = custom / "labels" / "train"
+    cache_root = Path(os.environ.get("DATASET_CACHE", DATASETS / "cache"))
+    cache_dir = cache_root / "custom-train-yolo26n-conf050"
+    class_map = {i: i for i in range(len(NAMES))}
+    person_id = NAMES.index("person")
+    pending = {}
+
+    for image in sorted((custom / "images" / "train").iterdir()):
+        if not image.is_file():
+            continue
+        label = label_dir / f"{image.stem}.txt"
+        boxes, _ = parse_label_file(label, class_map)
+        if all(box[0] != person_id for box in boxes):
+            pending[image] = boxes
+
+    if not pending:
+        return
+
+    suggestions = autolabler(list(pending), cache_dir, "yolo26n.pt", 0.5)
+    for image, boxes in pending.items():
+        people = [box for box in suggestions[image.name] if box[0] == person_id]
+        if people:
+            label = label_dir / f"{image.stem}.txt"
+            label.write_text(format_boxes(boxes + people))
 
 def restore_lightsaber_images(cache, workspace):
     from custom_dataset import index_labels, label_key
@@ -259,6 +288,7 @@ def prepare_coco():
 
 def main():
     prepare_custom()
+    autolabel_custom_train_people()
     prepare_coco()
 
     configuration = {
