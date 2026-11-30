@@ -11,6 +11,12 @@ pipeline {
             defaultValue: 'main',
             description: 'GIT branch containing training code'
         )
+        string(
+            name: 'EPOCHS',
+            defaultValue: '1',
+            description: 'Number of epochs to train for'
+            trim: true
+        )
     }    
     
     environment {
