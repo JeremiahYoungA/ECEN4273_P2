@@ -106,8 +106,28 @@ pipeline {
                     sh 'test -s "runs/ci/build-$BUILD_NUMBER/weights/best.pt"'
 
                     sh '''
-                        tar -chzf "runs/ci/build-$BUILD_NUMBER/coco-evaluation.tar.gz" \
-                            -C datasets coco
+                        set -eu
+
+                        # Dataset archive for the UNO Q benchmark.
+                        tar -chzf "runs/ci/build-$BUILD_NUMBER/coco-evaluation.tar.gz" -C datasets coco
+
+                        # Test images and labels for the Pi.
+                        test -s datasets/coco/test.txt
+
+                        awk -F/ '
+                            BEGIN {
+                                print "coco/test.txt"
+                                print "custom/images/test"
+                                print "custom/labels/test"
+                            }
+                            NF {
+                                name = $NF
+                                print "coco/images/test/" name
+                                sub(/[.][^.]+$/, ".txt", name)
+                                print "coco/labels/test/" name
+                            }
+                        ' datasets/coco/test.txt |
+                            tar -czf "runs/ci/build-$BUILD_NUMBER/project-test.tar.gz" -C datasets -T -
                     '''
 
                     archiveArtifacts(

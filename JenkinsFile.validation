@@ -66,6 +66,7 @@ pipeline {
                 sh 'rm -rf models/best_ncnn_model models/best_ncnn_model.tar.gz'
                 sh 'rm -rf datasets/coco'
                 sh 'rm -f models/coco-evaluation.tar.gz'
+                sh 'rm -f models/project-test.tar.gz'
 
                 copyArtifacts(
                     projectName: params.MODEL_JOB,
@@ -83,8 +84,11 @@ pipeline {
                     test -s models/coco-evaluation.tar.gz
                     tar -xzf models/best_ncnn_model.tar.gz -C models
                     test -d models/best_ncnn_model
-                    mkdir -p datasets
-                    tar -xzf models/coco-evaluation.tar.gz -C datasets
+                    test_dir="$WORKSPACE/test-inputs/build-$BUILD_NUMBER"
+                    mkdir -p "$test_dir"
+                    tar -xzf models/project-test.tar.gz -C "$test_dir"
+                    sed -i 's|.*/|./images/test/|' "$test_dir/coco/test.txt"
+                    cp datasets/pi-test.yaml "$test_dir/data.yaml"
                 '''
             }
         }
@@ -112,8 +116,8 @@ pipeline {
                 sh '''
                     .venv/bin/python -u validate.py \
                         --model models/best_ncnn_model \
-                        --split val \
-                        --samples 100 \
+                        --split test \
+                        --data "$WORKSPACE/test-inputs/build-$BUILD_NUMBER/data.yaml" \
                         --output "$WORKSPACE/evaluation/build-$BUILD_NUMBER"
                 '''
             }

@@ -18,5 +18,6 @@ model.train(
     amp=True,
     project=str(workspace / "runs" / "ci"),
     name=f"build-{build_number}",
-    exist_ok=True
+    exist_ok=True,
+    close_mosaic=20
 )

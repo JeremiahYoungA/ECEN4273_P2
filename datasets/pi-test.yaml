@@ -1,0 +1,4 @@
+train: []
+val: []
+test: [coco/test.txt, custom/images/test]
+names: [person, cat, dog, dalek, lightsaber]
