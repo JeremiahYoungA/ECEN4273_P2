@@ -44,7 +44,7 @@ def autolabel_custom_train_people():
     custom = DATASETS / "custom"
     label_dir = custom / "labels" / "train"
     cache_root = Path(os.environ.get("DATASET_CACHE", DATASETS / "cache"))
-    cache_dir = cache_root / "custom-train-yolo26n-conf050"
+    cache_dir = cache_root / "custom-train-yolo26n-conf090"
     class_map = {i: i for i in range(len(NAMES))}
     person_id = NAMES.index("person")
     pending = {}
@@ -60,7 +60,7 @@ def autolabel_custom_train_people():
     if not pending:
         return
 
-    suggestions = autolabeler(list(pending), cache_dir, "yolo26n.pt", 0.5)
+    suggestions = autolabeler(list(pending), cache_dir, "yolo26n.pt", 0.9)
     for image, boxes in pending.items():
         people = [box for box in suggestions[image.name] if box[0] == person_id]
         if people:
