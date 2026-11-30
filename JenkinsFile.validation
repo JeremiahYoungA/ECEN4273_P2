@@ -71,7 +71,7 @@ pipeline {
                 copyArtifacts(
                     projectName: params.MODEL_JOB,
                     selector: specific(params.MODEL_BUILD),
-                    filter: '**/weights/best.pt,**/weights/best_ncnn_model.tar.gz,**/coco-evaluation.tar.gz',
+                    filter: '**/weights/best.pt,**/weights/best_ncnn_model.tar.gz,**/project-test.tar.gz',
                     target: 'models',
                     flatten: true,
                     fingerprintArtifacts: true,
@@ -81,7 +81,7 @@ pipeline {
                 sh '''
                     test -s models/best.pt
                     test -s models/best_ncnn_model.tar.gz
-                    test -s models/coco-evaluation.tar.gz
+                    test -s models/project-test.tar.gz
                     tar -xzf models/best_ncnn_model.tar.gz -C models
                     test -d models/best_ncnn_model
                     test_dir="$WORKSPACE/test-inputs/build-$BUILD_NUMBER"
