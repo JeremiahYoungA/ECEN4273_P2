@@ -1,5 +1,8 @@
+from linecache import cache
 import os
 from shutil import copy2
+from shutil import copyfileobj
+from tempfile import TemporaryDirectory
 import json
 import random
 from collections import defaultdict
@@ -35,6 +38,56 @@ def download_img(filename, image_output):
     )
     download(url, image_output / filename)
 
+def restore_lightsaber_images(cache, workspace):
+    from custom_dataset import index_labels, label_key
+
+    splits = json.loads((workspace / "splits.json").read_text())
+    labels, _ = index_labels(workspace / "staging" / "labels", "lightsaber")
+    missing = {
+        f"{stem}.jpg"
+        for stem in splits
+        if stem in labels and not (cache / f"{stem}.jpg").is_file()
+    }
+    if not missing:
+        return
+
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=cache.parent) as temp:
+        temp = Path(temp)
+        archive_path = cache.with_suffix(".zip")
+
+        if not archive_path.is_file():
+            url = os.environ.get("LIGHTSABER_ZIP_URL")
+            if not url:
+                raise FileNotFoundError(
+                    f"Put the Roboflow export at {archive_path} "
+                    "or set LIGHTSABER_ZIP_URL to a direct ZIP download URL"
+                )
+            archive_path = temp / "lightsaber.zip"
+            urlretrieve(url, archive_path)
+
+        with ZipFile(archive_path) as archive:
+            for entry in archive.infolist():
+                path = Path(entry.filename)
+                if path.parent.name != "images" or path.suffix.lower() != ".jpg":
+                    continue
+                filename = f"{label_key(path.stem, 'lightsaber')}.jpg"
+                if filename in missing:
+                    with archive.open(entry) as src, (temp / filename).open("wb") as dst:
+                        copyfileobj(src, dst)
+
+        unmatched = sorted(name for name in missing if not (temp / name).is_file())
+        if unmatched:
+            raise RuntimeError(
+                f"The ZIP is missing {len(unmatched)} expected images, "
+                f"including {unmatched[0]}"
+            )
+
+        cache.mkdir(exist_ok=True)
+        for filename in sorted(missing):
+            (temp / filename).replace(cache / filename)
+        print(f"Restored {len(missing)} lightsaber images")
+
 def prepare_custom():
     from custom_dataset import build, format_boxes, parse_label_file
 
@@ -44,8 +97,7 @@ def prepare_custom():
 
     if not staged.is_dir():
         cache = Path(os.environ["DATASET_CACHE"]) / "lightsaber"
-        if not cache.is_dir():
-            raise FileNotFoundError(f"Put the lightsaber images in {cache}")
+        restore_lightsaber_images(cache, lightsaber)
         staged.parent.mkdir(parents=True, exist_ok=True)
         staged.symlink_to(cache, target_is_directory=True)
 
