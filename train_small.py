@@ -1,5 +1,9 @@
-
+import os
+from pathlib import Path
 from ultralytics import YOLO
+
+workspace = Path(os.environ.get("WORKSPACE", os.getcwd()))
+build_number = os.environ.get("BUILD_NUMBER", "local")
 
 
 def main():

@@ -1,0 +1,10 @@
+# Images and videos are shared through the dataset link, not Git.
+raw/
+staging/images/
+staging/autolabels/
+report.json
+# Commit these: they are small and make the dataset reproducible.
+#   sources.json        where every staged image came from
+#   splits.json         locked train/val/test assignment per image
+#   web_sources.json    URL of every scraped image (scrape_images.py)
+#   staging/labels/     your YOLO annotations
