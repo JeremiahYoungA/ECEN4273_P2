@@ -99,7 +99,7 @@ pipeline {
 
         stage('Prepare dataset') {
             environment {
-                ROBOFLOW_API_KEY = credentials('CXLmdCQxwnQXOYOEAc2X')
+                ROBOFLOW_API_KEY = credentials('roboflow-api-key')
                 ROBOFLOW_DATASET_VERSION = '1'
             }
             steps {
