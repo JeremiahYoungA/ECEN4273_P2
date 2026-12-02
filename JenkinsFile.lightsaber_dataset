@@ -29,7 +29,7 @@ pipeline {
                 sh '''
                     .venv-dataset-tests/bin/python -m ruff check \
                         --select E9,F63,F7,F82 \
-                        custom_dataset.py scrape_images.py tests
+                        custom_dataset.py scrape_images.py review_labels.py tests
                 '''
             }
         }

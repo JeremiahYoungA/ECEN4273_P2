@@ -3,6 +3,7 @@ raw/
 staging/images/
 staging/autolabels/
 report.json
+review/
 # Commit these: they are small and make the dataset reproducible.
 #   sources.json        where every staged image came from
 #   splits.json         locked train/val/test assignment per image
