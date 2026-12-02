@@ -17,7 +17,7 @@ def main():
     print("GPU:", torch.cuda.get_device_name(0))
     model = YOLO(args.model)
 
-    target_names = {"person", "cat", "dog"}
+    target_names = {"person", "cat", "dog", "dalek", "lightsaber"}
     target_ids = [
         class_id
         for class_id, name in model.names.items()
