@@ -13,7 +13,7 @@ except ValueError:
 if epochs < 1:
     raise SystemExit("EPOCHS must be a positive integer.")
 
-model = YOLO("architectures/yolo26n-embedded.yaml").load("yolo26n.pt")
+model = YOLO("yolo26s.pt")
 
 model.train(
     data="datasets/project.yaml",
